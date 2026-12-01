@@ -1,6 +1,7 @@
 import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
 import GLib from 'gi://GLib';
+import Gio from 'gi://Gio';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
@@ -70,9 +71,11 @@ class ClipboardIndicator extends PanelMenu.Button {
 
     this.extension = extension;
     this.settings = extension.getSettings();
+    this._cancellable = new Gio.Cancellable();
     // Async callbacks check this to detect that we were destroyed. Use the signal, not destroy(),
     // since the shell may also destroy us from C (e.g. on shutdown).
     this.connect('destroy', () => {
+      this._cancellable.cancel();
       this.settings = null;
     });
 
@@ -341,6 +344,7 @@ class ClipboardIndicator extends PanelMenu.Button {
 
         this._setupSelectionChangeListener();
       },
+      this._cancellable,
     );
   }
 

@@ -81,7 +81,7 @@ export function destroy() {
   });
 }
 
-export function buildClipboardStateFromLog(callback) {
+export function buildClipboardStateFromLog(callback, cancellable = null) {
   if (typeof callback !== 'function') {
     throw TypeError('`callback` must be a function');
   }
@@ -89,7 +89,7 @@ export function buildClipboardStateFromLog(callback) {
 
   Gio.File.new_for_path(DATABASE_FILE).read_async(0, null, (src, res) => {
     try {
-      _parseLog(src.read_finish(res), callback);
+      _parseLog(src.read_finish(res), callback, cancellable);
     } catch (e) {
       if (e.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.NOT_FOUND)) {
         _readAndConsumeOldFormat(callback);
@@ -100,7 +100,7 @@ export function buildClipboardStateFromLog(callback) {
   });
 }
 
-function _parseLog(stream, callback) {
+function _parseLog(stream, callback, cancellable) {
   stream = Gio.DataInputStream.new(stream);
   stream.set_byte_order(BYTE_ORDER);
 
@@ -109,10 +109,10 @@ function _parseLog(stream, callback) {
     favorites: new DS.LinkedList(),
     nextId: 1,
   };
-  _consumeStream(stream, state, callback);
+  _consumeStream(stream, state, callback, cancellable);
 }
 
-function _consumeStream(stream, state, callback) {
+function _consumeStream(stream, state, callback, cancellable) {
   const finish = () => {
     callback(state.entries, state.favorites, state.nextId);
   };
@@ -129,6 +129,10 @@ function _consumeStream(stream, state, callback) {
   let parseAvailableAware;
 
   function loop() {
+    if (cancellable?.is_cancelled()) {
+      return;
+    }
+
     if (stream.get_available() === 0) {
       forceFill(1, loop);
       return;
