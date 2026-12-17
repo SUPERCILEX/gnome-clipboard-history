@@ -797,7 +797,7 @@ class ClipboardIndicator extends PanelMenu.Button {
       entry && this.activeHistoryMenuItems < PAGE_SIZE;
       entry = entry.prev
     ) {
-      this._addEntry(entry, this.currentlySelectedEntry === entry);
+      this._addEntry(entry, this.currentlySelectedEntry === entry, false);
     }
   }
 
