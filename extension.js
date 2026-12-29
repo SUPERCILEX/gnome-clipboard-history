@@ -145,6 +145,11 @@ class ClipboardIndicator extends PanelMenu.Button {
     }
 
     super.destroy();
+
+    // The panel connects to our menu in addToStatusArea() but never disconnects, so it would keep the
+    // destroyed menu, and through it this indicator and the whole clipboard history, in memory until
+    // the shell exits. That's one more full copy of the history per screen unlock.
+    this.menu?.disconnectObject(Main.panel);
   }
 
   _buildMenu() {
