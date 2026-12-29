@@ -905,17 +905,23 @@ class ClipboardIndicator extends PanelMenu.Button {
       forward = true;
     }
 
-    query = query.toLowerCase();
+    // Match case-insensitively on the original text. Lower-casing each entry to compare would copy
+    // it, which with a large history means copying most of the history on every keystroke.
+    const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const literalExp = new RegExp(escapedQuery, 'iu');
     let searchExp;
-    try {
-      searchExp = new RegExp(query, 'i');
-    } catch {}
+    if (escapedQuery !== query) {
+      // The query contains regex syntax, so also try it as a regex.
+      try {
+        searchExp = new RegExp(query, 'i');
+      } catch {}
+    }
     const start = forward ? this.searchEntryFront : this.searchEntryBack;
     let entry = start;
 
     while (this.activeHistoryMenuItems < PAGE_SIZE) {
       if (entry.type === DS.TYPE_TEXT) {
-        let match = entry.text.toLowerCase().indexOf(query);
+        let match = entry.text.search(literalExp);
         if (searchExp && match < 0) {
           match = entry.text.search(searchExp);
         }
